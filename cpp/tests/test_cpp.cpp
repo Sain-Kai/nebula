@@ -12,6 +12,7 @@
 #include "nebula/sae.hpp"
 #include "nebula/gguf_parser.hpp"
 #include "nebula/speculative.hpp"
+#include "nebula/spectral.hpp"
 
 using namespace nebula;
 
@@ -212,6 +213,27 @@ void test_cpp_speculative() {
     std::cout << "✓ test_cpp_speculative passed\n";
 }
 
+void test_cpp_spectral() {
+    ModelConfig cfg;
+    cfg.d_model = 64;
+    cfg.n_heads = 2;
+    cfg.n_layers = 2;
+    cfg.d_ff = 128;
+    NebulaTransformer model(cfg, 42);
+
+    CppWeightSpectralAnalyzer analyzer(model);
+    auto summary = analyzer.analyze_head(0, 0);
+
+    assert(summary.layer_idx == 0);
+    assert(summary.head_idx == 0);
+    assert(summary.qk.effective_rank > 0.0f);
+    assert(summary.ov.effective_rank > 0.0f);
+    assert(!summary.qk.singular_values.empty());
+    assert(!summary.ov.singular_values.empty());
+    assert(!summary.archetype.empty());
+    std::cout << "✓ test_cpp_spectral passed\n";
+}
+
 int main() {
     std::cout << "Running Nebula C++ Unit Test Suite...\n";
     test_tensor_ops();
@@ -225,6 +247,7 @@ int main() {
     test_cpp_sae();
     test_cpp_gguf();
     test_cpp_speculative();
+    test_cpp_spectral();
     std::cout << "\nAll C++ unit tests passed successfully!\n";
     return 0;
 }

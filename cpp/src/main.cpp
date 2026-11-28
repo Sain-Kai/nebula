@@ -14,6 +14,7 @@
 #include "nebula/sae.hpp"
 #include "nebula/gguf_parser.hpp"
 #include "nebula/speculative.hpp"
+#include "nebula/spectral.hpp"
 #include "nebula/http_server.hpp"
 
 using namespace nebula;
@@ -251,6 +252,28 @@ int main(int argc, char** argv) {
                       << std::setw(9) << (d.is_accepted ? "\033[32mACCEPTED\033[0m" : "\033[31mREJECTED\033[0m") << " │\n";
         }
         std::cout << "└──────┴──────────┴──────────┴──────────┴────────────┴───────────┘\n\n";
+    } else if (cmd == "spectral") {
+        print_banner();
+        std::cout << "\033[1;34mAttention Head QK & OV Circuit Spectral SVD Teardown:\033[0m\n";
+        ModelConfig cfg;
+        NebulaTransformer model(cfg, 42);
+        CppWeightSpectralAnalyzer analyzer(model);
+
+        std::cout << "┌───────┬──────┬────────────────────────────┬──────────────┬──────────────┬────────────┐\n";
+        std::cout << "│ Layer │ Head │ Classified Archetype       │ QK Eff. Rank │ OV Eff. Rank │ Copy Score │\n";
+        std::cout << "├───────┼──────┼────────────────────────────┼──────────────┼──────────────┼────────────┤\n";
+        for (size_t l = 0; l < cfg.n_layers; ++l) {
+            for (size_t h = 0; h < cfg.n_heads; ++h) {
+                auto s = analyzer.analyze_head(l, h);
+                std::cout << "│ " << std::setw(5) << l << " │ "
+                          << std::setw(4) << h << " │ "
+                          << std::left << std::setw(26) << s.archetype << std::right << " │ "
+                          << std::setw(12) << std::fixed << std::setprecision(2) << s.qk.effective_rank << " │ "
+                          << std::setw(12) << s.ov.effective_rank << " │ "
+                          << std::setw(10) << std::setprecision(4) << s.ov.copy_score << " │\n";
+            }
+        }
+        std::cout << "└───────┴──────┴────────────────────────────┴──────────────┴──────────────┴────────────┘\n\n";
     } else if (cmd == "bench") {
         print_banner();
         std::cout << "Benchmarking C++ Engine across 100 token forward passes...\n";
@@ -276,6 +299,7 @@ int main(int argc, char** argv) {
                   << "  nebula-cpp sae             - Run sparse autoencoder latent decomposition\n"
                   << "  nebula-cpp gguf            - Parse binary GGUF header and tensor tables\n"
                   << "  nebula-cpp speculate       - Verify speculative decoding draft tokens\n"
+                  << "  nebula-cpp spectral        - Decompose QK and OV attention circuits via SVD\n"
                   << "  nebula-cpp start [port]    - Start HTTP visualization server\n"
                   << "  nebula-cpp bench           - Benchmark latency and throughput\n";
     }
