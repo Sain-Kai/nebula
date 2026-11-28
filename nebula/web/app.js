@@ -64,6 +64,7 @@ function init() {
     setupDeliberationStudio();
     setupSAEStudio();
     setupSpecCircuitStudio();
+    setupPathSpectralStudio();
     fetchModelInfo();
 }
 
@@ -985,6 +986,121 @@ function setupSpecCircuitStudio() {
             } finally {
                 btnCirc.disabled = false;
                 btnCirc.textContent = 'Trace Induction Circuits';
+            }
+        });
+    }
+}
+
+// Path Patching & Spectral Studio
+function setupPathSpectralStudio() {
+    const btnPath = document.getElementById('btn-run-path-patch');
+    const cleanInput = document.getElementById('pp-clean-prompt');
+    const corrInput = document.getElementById('pp-corr-prompt');
+    const edgesTbody = document.getElementById('path-edges-tbody');
+
+    if (btnPath && cleanInput && corrInput && edgesTbody) {
+        btnPath.addEventListener('click', async () => {
+            btnPath.disabled = true;
+            btnPath.textContent = 'Computing Mediation...';
+            try {
+                const res = await fetch('/api/circuits/path-patching', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        clean_prompt: cleanInput.value,
+                        corrupted_prompt: corrInput.value,
+                    }),
+                });
+                const data = await res.json();
+
+                document.getElementById('pp-target-tok').textContent = `'${data.target_token}'`;
+                document.getElementById('pp-total-effect').textContent = data.total_effect.toFixed(3);
+                document.getElementById('pp-base-logit').textContent = data.baseline_logit.toFixed(3);
+                document.getElementById('pp-corr-logit').textContent = data.corrupted_logit.toFixed(3);
+
+                if (!data.edges || data.edges.length === 0) {
+                    edgesTbody.innerHTML = '<tr><td colspan="5" class="empty-hint">No causal edges identified.</td></tr>';
+                    return;
+                }
+
+                let html = '';
+                data.edges.forEach(e => {
+                    const statusTag = e.is_critical_path
+                        ? '<span class="status-badge" style="background: rgba(245, 158, 11, 0.2); color: #f59e0b;">CRITICAL</span>'
+                        : '<span style="color: #64748b;">Direct</span>';
+                    html += `
+                        <tr>
+                            <td style="font-family: var(--font-mono); font-weight: 600;">${e.source}</td>
+                            <td style="font-family: var(--font-mono); font-weight: 600; color: #38bdf8;">→ ${e.target}</td>
+                            <td style="font-family: var(--font-mono);">${e.indirect_effect.toFixed(4)}</td>
+                            <td style="font-family: var(--font-mono);">${(e.mediation_ratio * 100).toFixed(1)}%</td>
+                            <td>${statusTag}</td>
+                        </tr>
+                    `;
+                });
+                edgesTbody.innerHTML = html;
+            } catch (err) {
+                alert('Path patching error: ' + err.message);
+            } finally {
+                btnPath.disabled = false;
+                btnPath.textContent = 'Compute Edge Mediation';
+            }
+        });
+    }
+
+    const btnSpectral = document.getElementById('btn-run-spectral');
+    const layerIn = document.getElementById('spec-layer-idx');
+    const headIn = document.getElementById('spec-head-idx');
+    const promContainer = document.getElementById('spec-promoted-tokens');
+    const srcContainer = document.getElementById('spec-source-tokens');
+
+    if (btnSpectral && layerIn && headIn && promContainer && srcContainer) {
+        btnSpectral.addEventListener('click', async () => {
+            btnSpectral.disabled = true;
+            btnSpectral.textContent = 'Analyzing Spectrum...';
+            try {
+                const res = await fetch('/api/circuits/spectral-svd', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        layer_idx: parseInt(layerIn.value) || 0,
+                        head_idx: parseInt(headIn.value) || 0,
+                        top_k_tokens: 4,
+                    }),
+                });
+                const data = await res.json();
+
+                document.getElementById('spec-out-archetype').textContent = data.head_archetype;
+                document.getElementById('spec-out-qk-rank').textContent = data.qk.effective_rank.toFixed(2);
+                document.getElementById('spec-out-ov-rank').textContent = data.ov.effective_rank.toFixed(2);
+                document.getElementById('spec-out-copy-score').textContent = data.ov.copy_score.toFixed(4);
+
+                let promHtml = '';
+                (data.ov.top_target_tokens || []).forEach(t => {
+                    promHtml += `
+                        <div style="font-family: var(--font-mono); font-size: 0.85rem; padding: 4px 0; border-bottom: 1px solid var(--border-color);">
+                            <span>'${t.token_str}'</span>
+                            <span style="color: #10b981; float: right;">Boost: +${t.logit_boost.toFixed(3)}</span>
+                        </div>
+                    `;
+                });
+                promContainer.innerHTML = promHtml || '<div class="empty-hint">No token projections available.</div>';
+
+                let srcHtml = '';
+                (data.ov.top_source_tokens || []).forEach(t => {
+                    srcHtml += `
+                        <div style="font-family: var(--font-mono); font-size: 0.85rem; padding: 4px 0; border-bottom: 1px solid var(--border-color);">
+                            <span>'${t.token_str}'</span>
+                            <span style="color: #a78bfa; float: right;">Score: ${t.projection.toFixed(3)}</span>
+                        </div>
+                    `;
+                });
+                srcContainer.innerHTML = srcHtml || '<div class="empty-hint">No token projections available.</div>';
+            } catch (err) {
+                alert('Spectral error: ' + err.message);
+            } finally {
+                btnSpectral.disabled = false;
+                btnSpectral.textContent = 'Analyze Circuit Spectrum';
             }
         });
     }

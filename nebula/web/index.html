@@ -100,6 +100,7 @@
                 <button class="nav-tab" data-tab="tab-deliberation">13. Cognitive Deliberation</button>
                 <button class="nav-tab" data-tab="tab-sae">14. Sparse Autoencoders</button>
                 <button class="nav-tab" data-tab="tab-spec-circuit">15. Speculative & Circuits</button>
+                <button class="nav-tab" data-tab="tab-path-spectral">16. Causal Paths & Spectral SVD</button>
             </nav>
         </aside>
 
@@ -469,6 +470,116 @@
                             <h4>DETECTED INDUCTION CIRCUITS</h4>
                             <div id="circuits-summary-container">
                                 <div class="empty-hint">Click 'Trace Induction Circuits' to evaluate attention head copying.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 16: CAUSAL PATH PATCHING & SPECTRAL SVD -->
+            <section id="tab-path-spectral" class="tab-pane">
+                <div class="section-header">
+                    <h2>Causal Path Patching & Spectral SVD Factorization</h2>
+                    <p>Trace directed edge mediation between transformer components and decompose attention head weight spectra into clean QK and OV circuits.</p>
+                </div>
+
+                <!-- Submodule 1: Causal Path Patching -->
+                <div class="steering-studio" style="margin-bottom: 2rem;">
+                    <h3 style="font-size: 1.1rem; color: #38bdf8; margin-bottom: 0.75rem;">1. Causal Mediation & Edge Path Patching</h3>
+                    <div class="patch-form" style="margin-bottom: 1.25rem;">
+                        <div class="form-row">
+                            <label>Clean Prompt</label>
+                            <input type="text" id="pp-clean-prompt" value="The capital of France is Paris">
+                        </div>
+                        <div class="form-row">
+                            <label>Corrupted Prompt</label>
+                            <input type="text" id="pp-corr-prompt" value="The capital of Italy is Rome">
+                        </div>
+                        <button id="btn-run-path-patch" class="btn-primary">Compute Edge Mediation</button>
+                    </div>
+
+                    <div class="metrics-grid" id="path-patch-metrics" style="margin-bottom: 1.25rem;">
+                        <div class="metric-card">
+                            <div class="metric-title">Target Token</div>
+                            <div class="metric-val" id="pp-target-tok">--</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-title">Total Effect</div>
+                            <div class="metric-val" id="pp-total-effect">--</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-title">Baseline Logit</div>
+                            <div class="metric-val" id="pp-base-logit">--</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-title">Corrupted Logit</div>
+                            <div class="metric-val" id="pp-corr-logit">--</div>
+                        </div>
+                    </div>
+
+                    <div class="deliberation-table-container">
+                        <table class="data-table" id="path-edges-table">
+                            <thead>
+                                <tr>
+                                    <th>Source Edge</th>
+                                    <th>Target Edge</th>
+                                    <th>Indirect Effect</th>
+                                    <th>Mediation Ratio</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="path-edges-tbody">
+                                <tr><td colspan="5" class="empty-hint">Click 'Compute Edge Mediation' to map critical circuit pathways.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Submodule 2: Spectral SVD Factorization -->
+                <div class="steering-studio">
+                    <h3 style="font-size: 1.1rem; color: #a78bfa; margin-bottom: 0.75rem;">2. Attention Head QK & OV Spectral SVD Factorization</h3>
+                    <div class="patch-form" style="margin-bottom: 1.25rem;">
+                        <div class="form-row">
+                            <label>Layer Index</label>
+                            <input type="number" id="spec-layer-idx" min="0" max="7" value="0">
+                        </div>
+                        <div class="form-row">
+                            <label>Head Index</label>
+                            <input type="number" id="spec-head-idx" min="0" max="7" value="0">
+                        </div>
+                        <button id="btn-run-spectral" class="btn-primary">Analyze Circuit Spectrum</button>
+                    </div>
+
+                    <div class="metrics-grid" id="spectral-metrics" style="margin-bottom: 1.25rem;">
+                        <div class="metric-card">
+                            <div class="metric-title">Classified Archetype</div>
+                            <div class="metric-val" id="spec-out-archetype">--</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-title">QK Effective Rank</div>
+                            <div class="metric-val" id="spec-out-qk-rank">--</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-title">OV Effective Rank</div>
+                            <div class="metric-val" id="spec-out-ov-rank">--</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-title">Copy Score</div>
+                            <div class="metric-val" id="spec-out-copy-score">--</div>
+                        </div>
+                    </div>
+
+                    <div class="diff-grid">
+                        <div class="diff-col">
+                            <h4>TOP PROMOTED TARGET TOKENS (OV CIRCUIT)</h4>
+                            <div id="spec-promoted-tokens">
+                                <div class="empty-hint">Click 'Analyze Circuit Spectrum' to view vocabulary mapping.</div>
+                            </div>
+                        </div>
+                        <div class="diff-col">
+                            <h4>TOP SOURCE ATTENDED TOKENS (QK CIRCUIT)</h4>
+                            <div id="spec-source-tokens">
+                                <div class="empty-hint">Click 'Analyze Circuit Spectrum' to view vocabulary mapping.</div>
                             </div>
                         </div>
                     </div>

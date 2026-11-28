@@ -102,4 +102,35 @@ def test_api_induction_circuits(client):
     assert len(data["top_induction_heads"]) > 0
 
 
+def test_api_path_patching(client):
+    res = client.post(
+        "/api/circuits/path-patching",
+        json={
+            "clean_prompt": "Paris is in France",
+            "corrupted_prompt": "Rome is in Italy",
+        },
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert "target_token" in data
+    assert "edges" in data
+    assert len(data["edges"]) > 0
+    assert "total_effect" in data
+
+
+def test_api_spectral_svd(client):
+    res = client.post(
+        "/api/circuits/spectral-svd",
+        json={"layer_idx": 0, "head_idx": 0, "top_k_tokens": 4},
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert "head_archetype" in data
+    assert "qk" in data
+    assert "ov" in data
+    assert data["qk"]["effective_rank"] > 0
+    assert data["ov"]["effective_rank"] > 0
+
+
+
 

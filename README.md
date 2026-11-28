@@ -41,6 +41,8 @@ Nebula is organized into distinct, modular subsystems designed for teardown anal
 - **Attention Circuit and Induction Head Detection**: Automates detection of in-context learning circuits across attention heads and builds head-to-head information transfer graphs.
 - **Binary Weight Deserializers**: Includes native C++ and Python parsers for binary GGUF and SafeTensors formats.
 - **Interactive Python SDK and Jupyter Visualizer**: Enables direct in-notebook interactive interpretability inspections.
+- **Causal Mediation and Edge Path Patching**: Traces directed information flow across computational edges between attention layers and feedforward blocks to isolate critical reasoning pathways.
+- **Spectral SVD Factorization and Circuit Eigenvalues**: Decomposes attention head QK and OV matrices into singular value spectra, measuring effective rank, condition numbers, and token copying scores.
 
 ---
 
@@ -232,6 +234,22 @@ Evaluate parallel draft candidate tokens and rejection sampling acceptance rates
 nebula speculate --prefix "Your prefix goes here" --gamma 4
 ```
 
+### Running Causal Path Patching
+
+Trace edge-level causal mediation between clean and corrupted prompts:
+
+```bash
+nebula path-patch --clean "The capital of France is Paris" --corrupted "The capital of Italy is Rome"
+```
+
+### Running Attention Head Spectral SVD Analysis
+
+Analyze singular value spectra, effective rank, and vocabulary projections of attention heads:
+
+```bash
+nebula spectral --layer 0 --head 0
+```
+
 ---
 
 ## High-Performance C++ Bare-Metal Engine
@@ -291,6 +309,14 @@ Evaluate draft acceptance ratios and speedup telemetry using the native engine:
 
 ```bash
 ./bin/nebula-cpp speculate
+```
+
+### Running C++ Attention Circuit Spectral SVD
+
+Decompose QK and OV circuits into singular value spectra directly via native C++:
+
+```bash
+./bin/nebula-cpp spectral
 ```
 
 ---
@@ -380,6 +406,14 @@ Autoregressive decoding is traditionally memory-bandwidth bound. Speculative dec
 
 Induction heads are specialized attention circuits that implement in-context pattern completion. Nebula detects these heads by evaluating attention matrices across repeated token patterns and builds information flow graphs showing how early layers transfer token identities to subsequent copying heads.
 
+### Causal Mediation and Edge Attribution Path Patching
+
+Standard activation patching swaps entire layer activations or head outputs. Causal path patching evaluates directed computational edges, patching only the specific message sent from a source component to a target component while holding all other paths constant. This isolates the precise circuit paths that mediate reasoning and factual recall.
+
+### Spectral SVD Factorization of Attention Circuits
+
+Every attention head decomposes into two distinct linear circuits. The QK circuit calculates a bilinear form determining which tokens attend to which, while the OV circuit determines what vector information is transported to the residual stream. By computing the Singular Value Decomposition of these matrices, Nebula extracts the effective rank, spectral entropy, and direct token copying dynamics.
+
 ---
 
 ## Programmatic Python API
@@ -428,6 +462,14 @@ print(trace.summary())
 # Decompose activations using Sparse Autoencoders
 sae_result = session.decompose_sae(layer_idx=1, top_k=8)
 print(sae_result.summary())
+
+# Causal Path Patching
+path_report = session.path_patching("The capital of France is Paris", "The capital of Italy is Rome")
+print(path_report)
+
+# Spectral SVD Factorization
+spectral_report = session.spectral_svd(layer_idx=0, head_idx=0)
+print(spectral_report)
 ```
 
 ---

@@ -161,4 +161,38 @@ class InductionCircuitResponse(BaseModel):
     circuit_adjacency: List[Dict[str, Any]]
 
 
+class PathPatchRequest(BaseModel):
+    clean_prompt: str
+    corrupted_prompt: str
+    target_token_id: Optional[int] = None
+    significance_threshold: float = 0.15
+
+
+class PathPatchResponseSchema(BaseModel):
+    clean_prompt: str
+    corrupted_prompt: str
+    target_token: str
+    target_token_id: int
+    baseline_logit: float
+    corrupted_logit: float
+    total_effect: float
+    edges: List[Dict[str, Any]]
+    critical_edges: List[Dict[str, Any]]
+
+
+class SpectralAnalysisRequest(BaseModel):
+    layer_idx: int = 0
+    head_idx: int = 0
+    top_k_tokens: int = 4
+
+
+class SpectralAnalysisResponseSchema(BaseModel):
+    layer_idx: int
+    head_idx: int
+    head_archetype: str
+    qk: Dict[str, Any]
+    ov: Dict[str, Any]
+
+
+
 

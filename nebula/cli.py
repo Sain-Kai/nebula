@@ -307,6 +307,65 @@ def run_speculate(prefix: str = "Speculative decoding", gamma: int = 4):
     console.print(f"Proposed: [bold white]{trace.proposed_tokens}[/bold white] | Accepted: [bold green]{trace.accepted_tokens}[/bold green] | Speedup Ratio: [bold cyan]{trace.speedup_ratio:.2f}x[/bold cyan]\n")
 
 
+def run_path_patch(clean: str = "The capital of France is Paris", corrupted: str = "The capital of Italy is Rome"):
+    print_banner()
+    console.print(f"\n[bold green]Running Causal Path Patching & Mediation Analysis:[/bold green]")
+    console.print(f"Clean: [italic]'{clean}'[/italic]")
+    console.print(f"Corrupted: [italic]'{corrupted}'[/italic]\n")
+
+    from nebula.steering.path_patching import CausalMediationEngine
+    cfg = NebulaConfig()
+    tok = NebulaTokenizer()
+    model = NebulaTransformer(cfg.model, seed=42)
+
+    engine = CausalMediationEngine(model, tok)
+    result = engine.compute_path_mediation(clean, corrupted)
+
+    table = Table(title=f"Critical Mediating Circuit Edges for '{result.target_token}'", border_style="dim")
+    table.add_column("Source", style="cyan")
+    table.add_column("Target", style="magenta")
+    table.add_column("Indirect Effect", justify="right", style="green")
+    table.add_column("Mediation %", justify="right", style="yellow")
+    table.add_column("Status", style="bold")
+
+    for e in result.edges[:8]:
+        table.add_row(
+            f"L{e.source_layer}_{e.source_component}",
+            f"L{e.target_layer}_{e.target_component}",
+            f"{e.indirect_effect:.4f}",
+            f"{e.mediation_ratio * 100:.1f}%",
+            "[yellow]Critical[/yellow]" if e.is_critical_path else "[dim]Direct[/dim]",
+        )
+    console.print(table)
+    console.print(f"Target: [bold cyan]'{result.target_token}'[/bold cyan] | Total Effect: [bold yellow]{result.total_effect:.4f}[/bold yellow] | Baseline Logit: [bold green]{result.baseline_logit:.4f}[/bold green]\n")
+
+
+def run_spectral(layer: int = 0, head: int = 0):
+    print_banner()
+    console.print(f"\n[bold green]Running Spectral SVD Factorization for Layer {layer}, Head {head}:[/bold green]\n")
+
+    from nebula.interpretability.spectral_analyzer import WeightSpectralAnalyzer
+    cfg = NebulaConfig()
+    tok = NebulaTokenizer()
+    model = NebulaTransformer(cfg.model, seed=42)
+
+    analyzer = WeightSpectralAnalyzer(model, tok)
+    summary = analyzer.analyze_head(layer, head)
+
+    table = Table(title=f"Head L{layer}H{head} Circuit Spectra & Archetype", border_style="dim")
+    table.add_column("Circuit", style="cyan")
+    table.add_column("Effective Rank", justify="right", style="green")
+    table.add_column("Entropy", justify="right", style="magenta")
+    table.add_column("Condition No.", justify="right", style="yellow")
+    table.add_column("Copy Score", justify="right", style="dim")
+
+    table.add_row("QK (Attention)", f"{summary.qk_spectrum.effective_rank:.2f}", f"{summary.qk_spectrum.spectral_entropy:.3f}", f"{summary.qk_spectrum.condition_number:.1f}", "-")
+    table.add_row("OV (Information)", f"{summary.ov_spectrum.effective_rank:.2f}", f"{summary.ov_spectrum.spectral_entropy:.3f}", f"{summary.ov_spectrum.condition_number:.1f}", f"{summary.ov_spectrum.copy_score:.4f}")
+
+    console.print(table)
+    console.print(f"Classified Archetype: [bold cyan]{summary.head_archetype}[/bold cyan]\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Nebula: LLM Mechanistic Interpretability Suite")
     subparsers = parser.add_subparsers(dest="command", help="Command to run")
@@ -346,6 +405,16 @@ def main():
     spec_parser.add_argument("--prefix", default="Speculative decoding", help="Prefix text")
     spec_parser.add_argument("--gamma", type=int, default=4, help="Draft lookahead tokens")
 
+    # Path Patching command
+    pp_parser = subparsers.add_parser("path-patch", help="Run causal mediation and edge attribution path patching")
+    pp_parser.add_argument("--clean", default="The capital of France is Paris", help="Clean prompt text")
+    pp_parser.add_argument("--corrupted", default="The capital of Italy is Rome", help="Corrupted prompt text")
+
+    # Spectral command
+    spectral_parser = subparsers.add_parser("spectral", help="Deconstruct QK and OV attention circuits via SVD")
+    spectral_parser.add_argument("--layer", type=int, default=0, help="Layer index")
+    spectral_parser.add_argument("--head", type=int, default=0, help="Head index")
+
     args = parser.parse_args()
 
     if args.command == "start":
@@ -362,6 +431,10 @@ def main():
         run_sae(prompt=args.prompt, layer_idx=args.layer, k_sparsity=args.k)
     elif args.command == "speculate":
         run_speculate(prefix=args.prefix, gamma=args.gamma)
+    elif args.command == "path-patch":
+        run_path_patch(clean=args.clean, corrupted=args.corrupted)
+    elif args.command == "spectral":
+        run_spectral(layer=args.layer, head=args.head)
     else:
         run_demo()
 

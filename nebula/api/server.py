@@ -33,6 +33,10 @@ from nebula.api.schemas import (
     SpeculativeVerifyResponse,
     InductionCircuitRequest,
     InductionCircuitResponse,
+    PathPatchRequest,
+    PathPatchResponseSchema,
+    SpectralAnalysisRequest,
+    SpectralAnalysisResponseSchema,
 )
 from nebula.api.websocket import handle_websocket_inference
 from nebula.steering.patching import ActivationPatcher, PatchIntervention
@@ -50,6 +54,8 @@ from nebula.interpretability.sae import SparseAutoencoder
 from nebula.interpretability.feature_catalog import FeatureCatalog
 from nebula.core.speculative import SpeculativeVerifier
 from nebula.interpretability.induction_detector import InductionHeadDetector
+from nebula.steering.path_patching import CausalMediationEngine
+from nebula.interpretability.spectral_analyzer import WeightSpectralAnalyzer
 
 
 def create_app(config: Optional[NebulaConfig] = None) -> FastAPI:
@@ -470,6 +476,25 @@ def create_app(config: Optional[NebulaConfig] = None) -> FastAPI:
     def induction_circuits_endpoint(req: InductionCircuitRequest):
         detector = InductionHeadDetector(model)
         summary = detector.evaluate_induction_heads(seq_len=req.seq_len)
+        return summary.to_dict()
+
+    @app.post("/api/circuits/path-patching", response_model=PathPatchResponseSchema)
+    def path_patching_endpoint(req: PathPatchRequest):
+        engine = CausalMediationEngine(model, tokenizer)
+        res = engine.compute_path_mediation(
+            clean_prompt=req.clean_prompt,
+            corrupted_prompt=req.corrupted_prompt,
+            target_token_id=req.target_token_id,
+            significance_threshold=req.significance_threshold,
+        )
+        return res.to_dict()
+
+    @app.post("/api/circuits/spectral-svd", response_model=SpectralAnalysisResponseSchema)
+    def spectral_svd_endpoint(req: SpectralAnalysisRequest):
+        layer = max(0, min(req.layer_idx, len(model.blocks) - 1))
+        head = max(0, min(req.head_idx, model.blocks[0].attn.n_heads - 1))
+        analyzer = WeightSpectralAnalyzer(model, tokenizer)
+        summary = analyzer.analyze_head(layer, head, top_k_tokens=req.top_k_tokens)
         return summary.to_dict()
 
     @app.websocket("/ws/stream")

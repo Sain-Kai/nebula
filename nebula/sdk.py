@@ -101,6 +101,35 @@ class NebulaSession:
         text_fb = f"DLA for '{dla_res.target_token_str}': Reconstructed Logit {dla_res.reconstructed_logit:.3f}"
         return InteractiveHTMLReport("Direct Logit Attribution", html, text_fb)
 
+    def path_patching(self, clean_prompt: str, corrupted_prompt: str) -> InteractiveHTMLReport:
+        """Computes Causal Path Mediation between clean and corrupted prompts."""
+        from nebula.steering.path_patching import CausalMediationEngine
+        engine = CausalMediationEngine(self.model, self.tokenizer)
+        res = engine.compute_path_mediation(clean_prompt, corrupted_prompt)
+        html = f"""
+        <div style="margin-bottom: 8px;">Target Token: <strong>'{res.target_token}'</strong> | Total Effect: {res.total_effect:.3f}</div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; font-family: monospace;">
+            <thead><tr style="border-bottom: 1px solid #222e44; text-align: left; color: #94a3b8;"><th>Source</th><th>Target</th><th>Indirect Effect</th><th>Mediation</th></tr></thead>
+            <tbody>
+        """
+        for e in res.edges[:6]:
+            html += f"<tr><td style='padding: 4px 0;'>L{e.source_layer}_{e.source_component}</td><td style='color: #38bdf8;'>→ L{e.target_layer}_{e.target_component}</td><td>{e.indirect_effect:.3f}</td><td>{e.mediation_ratio*100:.1f}%</td></tr>"
+        html += "</tbody></table>"
+        text_fb = f"Path Mediation: Target {res.target_token}, Total Effect {res.total_effect:.3f}"
+        return InteractiveHTMLReport("Causal Path Patching", html, text_fb)
+
+    def spectral_svd(self, layer_idx: int = 0, head_idx: int = 0) -> InteractiveHTMLReport:
+        """Computes SVD factorization of QK and OV attention circuits."""
+        from nebula.interpretability.spectral_analyzer import WeightSpectralAnalyzer
+        analyzer = WeightSpectralAnalyzer(self.model, self.tokenizer)
+        summary = analyzer.analyze_head(layer_idx, head_idx)
+        html = f"""
+        <div style="margin-bottom: 8px;">Head L{layer_idx}H{head_idx}: <strong>{summary.head_archetype}</strong></div>
+        <div style="font-size: 0.85rem; font-family: monospace;">QK Effective Rank: {summary.qk_spectrum.effective_rank:.2f} | OV Effective Rank: {summary.ov_spectrum.effective_rank:.2f} | Copy Score: {summary.ov_spectrum.copy_score:.4f}</div>
+        """
+        text_fb = f"Head L{layer_idx}H{head_idx}: {summary.head_archetype} (QK Rank {summary.qk_spectrum.effective_rank:.2f}, OV Rank {summary.ov_spectrum.effective_rank:.2f})"
+        return InteractiveHTMLReport("Spectral SVD", html, text_fb)
+
 
 _default_session: Optional[NebulaSession] = None
 
